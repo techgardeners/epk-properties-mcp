@@ -1,0 +1,13 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.epkproperties/public-knowledge",
+  "title": "EPK Properties Public Knowledge MCP",
+  "description": "Public EPK real estate listings and multilingual guides for Panama and the Dominican Republic.",
+  "version": "2.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.epkproperties.com/mcp"
+    }
+  ]
+}
