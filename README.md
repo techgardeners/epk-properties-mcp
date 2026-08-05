@@ -74,6 +74,6 @@ service and the private EPK monorepo are not published here.
 
 ## Version
 
-Current public candidate: `2.1.0`.
+Current public release: `2.2.6`.
 
 See [security reporting](SECURITY.md) and [support](SUPPORT.md).
