@@ -3,7 +3,7 @@
   "name": "com.epkproperties/public-knowledge",
   "title": "EPK Properties Public Knowledge MCP",
   "description": "Public EPK real estate listings and multilingual guides for Panama and the Dominican Republic.",
-  "version": "2.1.0",
+  "version": "2.2.6",
   "remotes": [
     {
       "type": "streamable-http",
