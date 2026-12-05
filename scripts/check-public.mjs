@@ -41,6 +41,45 @@ async function json(path) {
   return response.json();
 }
 
+async function rpc(method, params = {}) {
+  const response = await fetch(new URL('/mcp', baseUrl), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({jsonrpc: '2.0', id: 1, method, params}),
+    signal: AbortSignal.timeout(20_000),
+  });
+  assert(response.ok, method + ' returned HTTP ' + response.status);
+  const body = await response.text();
+  const data = response.headers.get('content-type')?.includes('text/event-stream')
+    ? body.split('\n').filter(line => line.startsWith('data:')).at(-1)?.slice(5) : body;
+  let message;
+  try { message = JSON.parse(data); } catch { throw Error('Invalid MCP response'); }
+  assert(message.id === 1 && message.result && !message.result.isError, (params.name ?? method) + ' failed');
+  return message.result;
+}
+
+async function checkCatalog() {
+  await rpc('initialize', {protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {name: 'epk-monitor', version: '1'}});
+  const {tools} = await rpc('tools/list');
+  assert(JSON.stringify(tools.map(t => t.name).sort()) === JSON.stringify(expectedTools), 'Live tool catalog changed');
+  assert(tools.every(t => t.annotations?.readOnlyHint === true), 'Unsafe live tool');
+  const call = async (name, args) => (await rpc('tools/call', {name, arguments: args})).structuredContent;
+  const listings = await call('search_properties', {limit: 1, language: 'es'});
+  const home = listings.results[0];
+  assert(home?.property_id && listings.total > 0, 'Public property catalog empty');
+  const detail = await call('get_property', {property_id: home.property_id, language: 'es'});
+  assert(detail.id === home.id && detail.text?.length, 'Property detail mismatch');
+  const guides = await call('search_guides', {query: 'Panama', language: 'en', country: 'PTY', limit: 1});
+  const guide = guides.results[0];
+  assert(guide?.id, 'Public guide catalog empty');
+  const section = await call('get_guide_section', {id: guide.id});
+  assert(section.id === guide.id && section.text?.length, 'Guide detail mismatch');
+  const combined = await call('search', {query: 'Panama'});
+  assert(combined.results[0]?.id, 'Combined search empty');
+  const document = await call('fetch', {id: combined.results[0].id});
+  assert(document.id === combined.results[0].id && document.text?.length, 'Fetch mismatch');
+}
+
 export async function runMonitor() {
   const manifest = JSON.parse(await readFile(new URL('../server.json', import.meta.url), 'utf8'));
   const [health, readiness, card, distribution, statusPage, mcpGet] = await Promise.all([
@@ -72,6 +111,7 @@ export async function runMonitor() {
   assert(statusPage.status === 200, `status page returned HTTP ${statusPage.status}`);
   assert(mcpGet.status === 405, `GET /mcp returned HTTP ${mcpGet.status}`);
 
+  await checkCatalog();
   console.log(`EPK public MCP monitor passed for ${baseUrl}`);
 }
 
