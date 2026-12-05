@@ -3,7 +3,7 @@ name: Public MCP monitor
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 2,8,14,20 * * *"
 
 permissions:
   contents: read
